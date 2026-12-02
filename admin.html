@@ -38,7 +38,6 @@ details>div{padding-bottom:14px}
 .btn.p{background:var(--pink);color:#fff}
 .del{background:none;border:0;color:#d6204f;font-size:22px;cursor:pointer}
 .ph{flex:none;width:92px;height:92px;border-radius:14px;background:var(--bg);display:grid;place-items:center;font-size:38px;overflow:hidden;border:2px solid var(--line)}
-.pl{object-fit:contain!important;padding:4px;opacity:.55}
 .em{flex:none;width:64px;text-align:center}
 .chk{display:flex;gap:6px;align-items:center;margin:0;font-size:14px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -107,15 +106,12 @@ function drawChips(){
  var l=[["all","Todas ("+P.length+")"]].concat(C.map(function(c){return [c.id,c.name+" ("+n(c.id)+")"]}));
  if(n("none"))l.push(["none","Sin sección ("+n("none")+")"]);
  $("chips").innerHTML=l.map(function(x){return '<button class="chip" aria-pressed="'+(x[0]===F)+'" data-f="'+x[0]+'">'+esc(x[1])+'</button>'}).join("")}
-function okd(p){return p.price&&p.discount_price&&p.discount_price<p.price}
-function pctText(p){return okd(p)?"Descuento: "+Math.round((1-p.discount_price/p.price)*100)+"%":""}
-function sp(p){var f=function(n){return "$"+n.toLocaleString("es-AR")};if(!p.price)return "a consultar";return okd(p)?f(p.price)+" → "+f(p.discount_price)+" (-"+Math.round((1-p.discount_price/p.price)*100)+"%)":f(p.price)}
-function sumHTML(p){return '<div class="th">'+(p.image_url?'<img alt="" src="'+esc(p.image_url)+'">':'<img class="pl" alt="" src="logo.jpg">')+'</div><div class="nm"><b>'+esc(p.name)+'</b><span class="mut">'+esc(cname(p.category_id))+' · '+sp(p)+(p.sold_out?' · <i>Agotado</i>':'')+'</span></div><span class="chev">'+(O===p.id?"▲":"▼")+'</span>'}
+function sumHTML(p){return '<div class="th">'+(p.image_url?'<img alt="" src="'+esc(p.image_url)+'">':esc(p.emoji))+'</div><div class="nm"><b>'+esc(p.name)+'</b><span class="mut">'+esc(cname(p.category_id))+' · '+(p.price?"$"+p.price.toLocaleString("es-AR"):"a consultar")+(p.sold_out?' · <i>Agotado</i>':'')+'</span></div><span class="chev">'+(O===p.id?"▲":"▼")+'</span>'}
 function bodyHTML(p){
- return '<div class="body"><div class="row"><div class="ph">'+(p.image_url?'<img alt="" src="'+esc(p.image_url)+'">':'<img class="pl" alt="" src="logo.jpg">')+'</div><div style="flex:1"><label class="btn l" style="display:block;text-align:center;margin:0 0 6px" for="f'+p.id+'" tabindex="0">'+(p.image_url?"Cambiar foto":"Subir foto")+'</label><input type="file" id="f'+p.id+'" accept="image/*" data-up="'+p.id+'">'+(p.image_url?'<button class="btn l" style="width:100%" data-rf="'+p.id+'">Quitar foto</button>':'')+'</div></div>'+
+ return '<div class="body"><div class="row"><div class="ph">'+(p.image_url?'<img alt="" src="'+esc(p.image_url)+'">':esc(p.emoji))+'</div><div style="flex:1"><label class="btn l" style="display:block;text-align:center;margin:0 0 6px" for="f'+p.id+'" tabindex="0">'+(p.image_url?"Cambiar foto":"Subir foto")+'</label><input type="file" id="f'+p.id+'" accept="image/*" data-up="'+p.id+'">'+(p.image_url?'<button class="btn l" style="width:100%" data-rf="'+p.id+'">Quitar foto</button>':'')+'</div></div>'+
  '<label>Nombre</label><input data-k="name" value="'+esc(p.name)+'">'+
  '<label>Descripción</label><input data-k="description" value="'+esc(p.description)+'">'+
- '<div class="row"><div style="flex:1"><label>Precio</label><input data-k="price" type="number" min="0" inputmode="numeric" placeholder="a consultar" value="'+(p.price==null?"":p.price)+'"></div><div style="flex:1"><label>Precio con descuento</label><input data-k="discount_price" type="number" min="0" inputmode="numeric" placeholder="sin descuento" value="'+(p.discount_price==null?"":p.discount_price)+'"></div></div><div class="mut" data-pct style="margin-top:4px">'+pctText(p)+'</div>'+
+ '<div class="row"><div style="flex:1"><label>Precio (vacío = a consultar)</label><input data-k="price" type="number" min="0" inputmode="numeric" value="'+(p.price==null?"":p.price)+'"></div><div class="em"><label>Emoji</label><input data-k="emoji" value="'+esc(p.emoji)+'"></div></div>'+
  '<label>Sección</label><select data-k="category_id"><option value="">Sin sección</option>'+C.map(function(c){return '<option value="'+c.id+'"'+(c.id===p.category_id?" selected":"")+'>'+esc(c.name)+'</option>'}).join("")+'</select>'+
  '<div class="row"><label class="chk"><input type="checkbox" data-k="sold_out"'+(p.sold_out?" checked":"")+'>Agotado</label><span style="flex:1"></span><button class="del" data-dp="'+p.id+'" aria-label="Borrar producto">🗑</button></div></div>'}
 function idx(p){var i=C.map(function(c){return c.id}).indexOf(p.category_id);return i<0?999:i}
@@ -133,11 +129,10 @@ document.addEventListener("change",function(e){var t=e.target,d=t.dataset||{};
  if(d.ck){sb.from("categories").update({name:t.value.trim()||"Sin nombre"}).eq("id",d.ck).then(function(r){chk(r);toast("Guardado ✓");load()});return}
  if(d.up){up(d.up,t.files[0]);return}
  if(d.k){var card=t.closest(".card"),id=card.dataset.id,p=P.filter(function(x){return x.id===id})[0],v=t.type==="checkbox"?t.checked:t.value,o={};
-  if(d.k==="price"||d.k==="discount_price")v=v===""?null:Math.max(0,Math.round(+v));
+  if(d.k==="price")v=v===""?null:Math.max(0,Math.round(+v));
   if(d.k==="category_id"&&v==="")v=null;
   if(d.k==="name"&&!String(v).trim()){toast("El nombre no puede quedar vacío");t.value=p.name;return}
-  if(d.k==='price'||d.k==='discount_price'){var np=d.k==='price'?v:p.price,nd=d.k==='discount_price'?v:p.discount_price;if(nd!=null&&(np==null||nd>=np)){toast('El precio con descuento tiene que ser menor al precio normal');t.value=p[d.k]==null?'':p[d.k];return}}
-  o[d.k]=v;sb.from("products").update(o).eq("id",id).then(function(r){chk(r);p[d.k]=v;toast("Guardado ✓");card.querySelector(".sum").innerHTML=sumHTML(p);var pc=card.querySelector("[data-pct]");if(pc)pc.textContent=pctText(p);card.classList.toggle("off",!!p.sold_out);if(d.k==="category_id")drawChips()})}});
+  o[d.k]=v;sb.from("products").update(o).eq("id",id).then(function(r){chk(r);p[d.k]=v;toast("Guardado ✓");card.querySelector(".sum").innerHTML=sumHTML(p);card.classList.toggle("off",!!p.sold_out);if(d.k==="category_id")drawChips()})}});
 document.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var d=b.dataset||{};
  if(d.t){O=O===d.t?null:d.t;drawList();var c=document.querySelector('.card[data-id="'+d.t+'"]');if(O&&c)c.scrollIntoView({block:"nearest"});return}
  if(d.f){F=d.f;drawChips();drawList();return}
